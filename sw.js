@@ -1,13 +1,16 @@
-const CACHE_NAME = 'mio5tl-cache-v1';
+// SETIAP ADA PERUBAHAN KODE, UBAH ANGKA VERSI INI (v1 -> v2 -> v3, dst)
+const CACHE_NAME = 'mio5tl-cache-v2'; 
 const assets = [
+  '/',
   'index.html',
   'style.css',
   'app.js',
   'manifest.json'
 ];
 
-// Daftarkan aset ke cache local agar aplikasi bisa berjalan tanpa internet (offline)
+// 1. Install & Cache file baru
 self.addEventListener('install', e => {
+  self.skipWaiting(); // 🔥 PERINTAH PENTING: Paksa sistem langsung memakai versi terbaru tanpa menunggu!
   e.waitUntil(
     caches.open(CACHE_NAME).then(cache => {
       return cache.addAll(assets);
@@ -15,6 +18,19 @@ self.addEventListener('install', e => {
   );
 });
 
+// 2. Bersihkan Cache versi lama saat aplikasi dibuka
+self.addEventListener('activate', e => {
+  e.waitUntil(
+    caches.keys().then(keys => {
+      return Promise.all(keys
+        .filter(key => key !== CACHE_NAME) // Cari nama cache yang BUKAN versi saat ini
+        .map(key => caches.delete(key))    // Hapus cache lama tersebut
+      );
+    })
+  );
+});
+
+// 3. Ambil data dari Cache saat offline
 self.addEventListener('fetch', e => {
   e.respondWith(
     caches.match(e.request).then(response => {
@@ -23,7 +39,7 @@ self.addEventListener('fetch', e => {
   );
 });
 
-// Penanganan aksi ketuk saat notifikasi sistem di HP diklik oleh user
+// 4. Penanganan klik notifikasi
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   e.waitUntil(
