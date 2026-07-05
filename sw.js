@@ -1,16 +1,18 @@
-// SETIAP ADA PERUBAHAN KODE, UBAH ANGKA VERSI INI (v1 -> v2 -> v3, dst)
-const CACHE_NAME = 'mio5tl-cache-v2'; 
+// Naikkan versi ke v3 karena kita baru saja memperbarui kodenya
+const CACHE_NAME = 'mio5tl-cache-v3'; 
+
+// PERBAIKAN 1: Gunakan titik-garis-miring (./) agar menyesuaikan dengan folder GitHub Pages
 const assets = [
-  '/',
-  'index.html',
-  'style.css',
-  'app.js',
-  'manifest.json'
+  './',
+  './index.html',
+  './style.css',
+  './app.js',
+  './manifest.json'
 ];
 
 // 1. Install & Cache file baru
 self.addEventListener('install', e => {
-  self.skipWaiting(); // 🔥 PERINTAH PENTING: Paksa sistem langsung memakai versi terbaru tanpa menunggu!
+  self.skipWaiting();
   e.waitUntil(
     caches.open(CACHE_NAME).then(cache => {
       return cache.addAll(assets);
@@ -23,8 +25,8 @@ self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys().then(keys => {
       return Promise.all(keys
-        .filter(key => key !== CACHE_NAME) // Cari nama cache yang BUKAN versi saat ini
-        .map(key => caches.delete(key))    // Hapus cache lama tersebut
+        .filter(key => key !== CACHE_NAME)
+        .map(key => caches.delete(key))
       );
     })
   );
@@ -46,12 +48,14 @@ self.addEventListener('notificationclick', e => {
     clients.matchAll({ type: 'window' }).then(windowClients => {
       for (var i = 0; i < windowClients.length; i++) {
         var client = windowClients[i];
-        if (client.url === '/' && 'focus' in client) {
+        // PERBAIKAN 2: Cek apakah URL mengandung nama repo kamu, bukan sekadar '/'
+        if (client.url.includes('/gantisparepart/') && 'focus' in client) {
           return client.focus();
         }
       }
       if (clients.openWindow) {
-        return clients.openWindow('/');
+        // PERBAIKAN 3: Buka halaman repo kamu jika aplikasinya sedang ditutup
+        return clients.openWindow('./');
       }
     })
   );
