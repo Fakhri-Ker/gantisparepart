@@ -5,18 +5,18 @@ if ('serviceWorker' in navigator) {
         .catch(err => console.error("Gagal Daftar Service Worker:", err));
 }
 
-// 2. Database Komponen Spesifik Mio Sporty 5TL (Karburator & CVT)
+// 2. Database Komponen (Ditambah properti 'lastDate' untuk melacak tanggal)
 const defaultSpareparts = [
-    { id: 1, name: "Oli Mesin", lastChange: 12000, interval: 3000, desc: "Ganti tiap 3.000 KM (800ml - SAE 20W-40)" },
-    { id: 2, name: "Oli Gardan", lastChange: 12000, interval: 8000, desc: "Ganti tiap 8.000 KM (100ml)" },
-    { id: 3, name: "Busi", lastChange: 10000, interval: 8000, desc: "Ganti tiap 8.000 KM (NGK CR7HSA)" },
-    { id: 4, name: "Servis Karburator", lastChange: 14000, interval: 4000, desc: "Pembersihan Karburator Mio 5TL" },
-    { id: 5, name: "Saringan Udara", lastChange: 5000, interval: 12000, desc: "Tipe basah (oli), wajib ganti baru" },
-    { id: 6, name: "V-Belt CVT", lastChange: 0, interval: 20000, desc: "Cek keretakan berkala setiap 10.000 KM" },
-    { id: 7, name: "Roller CVT", lastChange: 0, interval: 12000, desc: "Ganti jika peyang (Standar: 11 gram)" },
-    { id: 8, name: "Kampas Rem Depan", lastChange: 11000, interval: 10000, desc: "Tipe Cakram" },
-    { id: 9, name: "Kampas Rem Belakang", lastChange: 8000, interval: 15000, desc: "Tipe Tromol" },
-    { id: 10, name: "Minyak Rem", lastChange: 0, interval: 20000, desc: "Kuras & isi baru (DOT 3 / DOT 4)" }
+    { id: 1, name: "Oli Mesin", lastChange: 12000, interval: 3000, desc: "Ganti tiap 3.000 KM (800ml - SAE 20W-40)", lastDate: "-" },
+    { id: 2, name: "Oli Gardan", lastChange: 12000, interval: 8000, desc: "Ganti tiap 8.000 KM (100ml)", lastDate: "-" },
+    { id: 3, name: "Busi", lastChange: 10000, interval: 8000, desc: "Ganti tiap 8.000 KM (NGK CR7HSA)", lastDate: "-" },
+    { id: 4, name: "Servis Karburator", lastChange: 14000, interval: 4000, desc: "Pembersihan Karburator Mio 5TL", lastDate: "-" },
+    { id: 5, name: "Saringan Udara", lastChange: 5000, interval: 12000, desc: "Tipe basah (oli), wajib ganti baru", lastDate: "-" },
+    { id: 6, name: "V-Belt CVT", lastChange: 0, interval: 20000, desc: "Cek keretakan berkala setiap 10.000 KM", lastDate: "-" },
+    { id: 7, name: "Roller CVT", lastChange: 0, interval: 12000, desc: "Ganti jika peyang (Standar: 11 gram)", lastDate: "-" },
+    { id: 8, name: "Kampas Rem Depan", lastChange: 11000, interval: 10000, desc: "Tipe Cakram", lastDate: "-" },
+    { id: 9, name: "Kampas Rem Belakang", lastChange: 8000, interval: 15000, desc: "Tipe Tromol", lastDate: "-" },
+    { id: 10, name: "Minyak Rem", lastChange: 0, interval: 20000, desc: "Kuras & isi baru (DOT 3 / DOT 4)", lastDate: "-" }
 ];
 
 // Ambil data dari LocalStorage jika sudah ada, jika tidak pakai data default
@@ -95,6 +95,9 @@ function renderCards(currentOdo) {
             cardBorder = "border-amber-500";
         }
 
+        // Antisipasi jika data lama belum ada properti lastDate
+        const displayedDate = part.lastDate && part.lastDate !== "-" ? part.lastDate : "Belum di-reset";
+
         const card = `
             <div class="bg-slate-800 p-5 rounded-xl border ${cardBorder} shadow-md transition transform hover:-translate-y-1">
                 <div class="flex justify-between items-start mb-2">
@@ -112,8 +115,13 @@ function renderCards(currentOdo) {
                         <span class="font-mono ${kmUsed > part.interval ? 'text-red-400 font-bold' : ''}">${kmUsed > 0 ? kmUsed.toLocaleString('id-ID') : 0} KM</span>
                     </div>
                     <div class="flex justify-between pt-2 border-t border-slate-700 mt-2">
-                        <span class="font-semibold text-slate-400">Sisa Umur:</span>
+                        <span class="font-semibold text-slate-400">Sisa Umur (KM):</span>
                         <span class="font-bold font-mono ${kmLeft <= 0 ? 'text-red-400 animate-pulse' : 'text-blue-400'}">${kmLeft > 0 ? kmLeft.toLocaleString('id-ID') + ' KM' : 'SEGERA GANTI!'}</span>
+                    </div>
+                    <!-- TAMPILAN TANGGAL GANTI -->
+                    <div class="flex justify-between pt-2 border-t border-slate-700 mt-1">
+                        <span class="font-semibold text-slate-400">Tgl Ganti Sebelumnya:</span>
+                        <span class="font-bold font-mono text-xs text-amber-400 flex items-center">${displayedDate}</span>
                     </div>
                 </div>
                 <div class="mt-4 pt-3 border-t border-slate-700 flex justify-end">
@@ -146,18 +154,26 @@ function updateStatus() {
     renderCards(currentSavedOdo);
 }
 
-// 9. Fungsi Reset Komponen ke KM Saat Ini Setelah Selesai Servis/Ganti Baru
+// 9. Fungsi Reset Komponen ke KM Saat Ini & MENCATAT TANGGAL HARI INI
 function resetComponent(id, currentOdo) {
     if(confirm("Apakah Anda benar-benar sudah mengganti komponen ini dengan yang baru?")) {
+        
+        // Buat format tanggal hari ini (Contoh: 05 Juli 2026)
+        const dateNow = new Date();
+        const options = { day: 'numeric', month: 'long', year: 'numeric' };
+        const formattedDate = dateNow.toLocaleDateString('id-ID', options);
+
         spareparts = spareparts.map(part => {
             if(part.id === id) {
                 part.lastChange = currentOdo;
+                part.lastDate = formattedDate; // Menyimpan tanggal saat ini ke data lokal
             }
             return part;
         });
+        
         localStorage.setItem('mio_parts', JSON.stringify(spareparts));
         renderCards(currentOdo);
-        triggerNativeNotification("✅ Data Diperbarui", "Komponen berhasil di-reset ke KM baru.");
+        triggerNativeNotification("✅ Data Diperbarui", "Komponen di-reset ke KM dan Tanggal baru.");
     }
 }
 
