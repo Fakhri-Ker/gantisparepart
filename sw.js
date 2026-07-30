@@ -1,7 +1,7 @@
-// Naikkan versi ke v3 karena kita baru saja memperbarui kodenya
-const CACHE_NAME = 'mio5tl-cache-v3'; 
+// Nama Cache versi 5 (WAJIB dinaikkan agar update terkirim ke HP)
+const CACHE_NAME = 'mio5tl-cache-v5'; 
 
-// PERBAIKAN 1: Gunakan titik-garis-miring (./) agar menyesuaikan dengan folder GitHub Pages
+// Penulisan ./ penting untuk deploy di GitHub Pages
 const assets = [
   './',
   './index.html',
@@ -10,51 +10,56 @@ const assets = [
   './manifest.json'
 ];
 
-// 1. Install & Cache file baru
-self.addEventListener('install', e => {
+// 1. Install & Caching Awal
+self.addEventListener('install', event => {
   self.skipWaiting();
-  e.waitUntil(
+  event.waitUntil(
     caches.open(CACHE_NAME).then(cache => {
+      console.log('SW: Pre-caching assets terbaru');
       return cache.addAll(assets);
     })
   );
 });
 
-// 2. Bersihkan Cache versi lama saat aplikasi dibuka
-self.addEventListener('activate', e => {
-  e.waitUntil(
-    caches.keys().then(keys => {
-      return Promise.all(keys
-        .filter(key => key !== CACHE_NAME)
-        .map(key => caches.delete(key))
+// 2. Pembersihan Cache Usang
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys().then(cacheNames => {
+      return Promise.all(
+        cacheNames.map(cache => {
+          if (cache !== CACHE_NAME) {
+            console.log('SW: Menghapus cache versi lama', cache);
+            return caches.delete(cache);
+          }
+        })
       );
     })
   );
 });
 
-// 3. Ambil data dari Cache saat offline
-self.addEventListener('fetch', e => {
-  e.respondWith(
-    caches.match(e.request).then(response => {
-      return response || fetch(e.request);
+// 3. Panggilan Jaringan (Offline Mode Support)
+self.addEventListener('fetch', event => {
+  event.respondWith(
+    caches.match(event.request).then(cachedResponse => {
+      return cachedResponse || fetch(event.request);
     })
   );
 });
 
-// 4. Penanganan klik notifikasi
-self.addEventListener('notificationclick', e => {
-  e.notification.close();
-  e.waitUntil(
+// 4. Interaksi Klik pada Push Notification
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil(
     clients.matchAll({ type: 'window' }).then(windowClients => {
-      for (var i = 0; i < windowClients.length; i++) {
-        var client = windowClients[i];
-        // PERBAIKAN 2: Cek apakah URL mengandung nama repo kamu, bukan sekadar '/'
+      // Fokuskan aplikasi jika sedang terbuka di latar belakang
+      for (let i = 0; i < windowClients.length; i++) {
+        let client = windowClients[i];
         if (client.url.includes('/gantisparepart/') && 'focus' in client) {
           return client.focus();
         }
       }
+      // Jika tertutup total, buka jendelanya
       if (clients.openWindow) {
-        // PERBAIKAN 3: Buka halaman repo kamu jika aplikasinya sedang ditutup
         return clients.openWindow('./');
       }
     })
