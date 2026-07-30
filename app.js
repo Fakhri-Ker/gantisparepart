@@ -1,132 +1,222 @@
-// 1. Registrasi Service Worker (Syarat PWA & Notifikasi HP)
+/** 
+ * MIO 5TL MAINTENANCE TRACKER
+ * Full Core Logic (Waktu, Jarak, Notifikasi & Skeleton)
+ */
+
+// 1. Registrasi Service Worker (Syarat PWA)
 if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js')
-        .then(() => console.log("Service Worker Terdaftar!"))
-        .catch(err => console.error("Gagal Daftar Service Worker:", err));
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js')
+            .then(reg => console.log("SW Terdaftar:", reg.scope))
+            .catch(err => console.error("SW Gagal:", err));
+    });
 }
 
-// 2. Database Komponen (Ditambah properti 'lastDate' untuk melacak tanggal)
+// 2. Database Default (Terdapat batas Bulan / monthInterval)
 const defaultSpareparts = [
-    { id: 1, name: "Oli Mesin", lastChange: 12000, interval: 3000, desc: "Ganti tiap 3.000 KM (800ml - SAE 20W-40)", lastDate: "-" },
-    { id: 2, name: "Oli Gardan", lastChange: 12000, interval: 8000, desc: "Ganti tiap 8.000 KM (100ml)", lastDate: "-" },
-    { id: 3, name: "Busi", lastChange: 10000, interval: 8000, desc: "Ganti tiap 8.000 KM (NGK CR7HSA)", lastDate: "-" },
-    { id: 4, name: "Servis Karburator", lastChange: 14000, interval: 4000, desc: "Pembersihan Karburator Mio 5TL", lastDate: "-" },
-    { id: 5, name: "Saringan Udara", lastChange: 5000, interval: 12000, desc: "Tipe basah (oli), wajib ganti baru", lastDate: "-" },
-    { id: 6, name: "V-Belt CVT", lastChange: 0, interval: 20000, desc: "Cek keretakan berkala setiap 10.000 KM", lastDate: "-" },
-    { id: 7, name: "Roller CVT", lastChange: 0, interval: 12000, desc: "Ganti jika peyang (Standar: 11 gram)", lastDate: "-" },
-    { id: 8, name: "Kampas Rem Depan", lastChange: 11000, interval: 10000, desc: "Tipe Cakram", lastDate: "-" },
-    { id: 9, name: "Kampas Rem Belakang", lastChange: 8000, interval: 15000, desc: "Tipe Tromol", lastDate: "-" },
-    { id: 10, name: "Minyak Rem", lastChange: 0, interval: 20000, desc: "Kuras & isi baru (DOT 3 / DOT 4)", lastDate: "-" }
+    { id: 1, name: "Oli Mesin", lastChange: 12000, interval: 3000, monthInterval: 2, desc: "SAE 20W-40 (800ml)", lastDate: "-", lastTimestamp: 0 },
+    { id: 2, name: "Oli Gardan", lastChange: 12000, interval: 8000, monthInterval: 4, desc: "Yamalube Gear (100ml)", lastDate: "-", lastTimestamp: 0 },
+    { id: 3, name: "Busi", lastChange: 10000, interval: 8000, monthInterval: 8, desc: "NGK CR7HSA", lastDate: "-", lastTimestamp: 0 },
+    { id: 4, name: "Servis Karburator", lastChange: 14000, interval: 4000, monthInterval: 3, desc: "Bongkar & Pembersihan", lastDate: "-", lastTimestamp: 0 },
+    { id: 5, name: "Saringan Udara", lastChange: 5000, interval: 12000, monthInterval: 12, desc: "Tipe basah (Ganti baru)", lastDate: "-", lastTimestamp: 0 },
+    { id: 6, name: "V-Belt CVT", lastChange: 0, interval: 20000, monthInterval: 18, desc: "Cek fisik per 10rb KM", lastDate: "-", lastTimestamp: 0 },
+    { id: 7, name: "Roller CVT", lastChange: 0, interval: 12000, monthInterval: 12, desc: "Berat Standar: 11 gram", lastDate: "-", lastTimestamp: 0 },
+    { id: 8, name: "Kampas Rem Depan", lastChange: 11000, interval: 10000, monthInterval: 12, desc: "Disc Pad", lastDate: "-", lastTimestamp: 0 },
+    { id: 9, name: "Kampas Rem Belakang", lastChange: 8000, interval: 15000, monthInterval: 18, desc: "Tromol", lastDate: "-", lastTimestamp: 0 },
+    { id: 10, name: "Minyak Rem", lastChange: 0, interval: 20000, monthInterval: 24, desc: "Kuras (DOT 3 / 4)", lastDate: "-", lastTimestamp: 0 }
 ];
 
-// Ambil data dari LocalStorage jika sudah ada, jika tidak pakai data default
-let spareparts = JSON.parse(localStorage.getItem('mio_parts')) || defaultSpareparts;
-let currentSavedOdo = localStorage.getItem('mio_odo') || 14500;
+let currentSavedOdo = parseInt(localStorage.getItem('mio_odo')) || 14500;
+const formatKM = new Intl.NumberFormat('id-ID');
 
-// 3. Inisialisasi Tampilan Web Pertama Kali Dimuat
+// Migrasi cerdas: Jika data lama tidak punya 'lastTimestamp', isi dengan waktu saat ini
+let spareparts = JSON.parse(localStorage.getItem('mio_parts')) || defaultSpareparts;
+spareparts = spareparts.map(part => {
+    let defaultPart = defaultSpareparts.find(p => p.id === part.id);
+    if (!part.monthInterval) part.monthInterval = defaultPart.monthInterval;
+    if (!part.lastTimestamp) part.lastTimestamp = Date.now(); 
+    return part;
+});
+
+// 3. Inisialisasi Saat Halaman Dimuat
 document.addEventListener("DOMContentLoaded", () => {
     document.getElementById('currentOdo').value = currentSavedOdo;
+    updateHeaderOdo(currentSavedOdo);
     
-    // Tampilkan banner notifikasi jika izin belum ditentukan
+    // Cek status izin notifikasi HP
     if (Notification.permission !== "granted" && Notification.permission !== "denied") {
         document.getElementById('notiBanner').classList.remove('hidden');
     }
-    renderCards(parseInt(currentSavedOdo));
+    
+    // Memulai efek Skeleton & Merender Data
+    triggerSkeletonAndRender();
 });
 
-// 4. Meminta Izin Akses Notifikasi Sistem OS
+function updateHeaderOdo(km) {
+    const headerDisplay = document.getElementById('headerOdoDisplay');
+    if (headerDisplay) headerDisplay.innerText = `${formatKM.format(km)} KM`;
+}
+
+// 4. Sistem Notifikasi (Push / OS)
 function requestNotificationPermission() {
     Notification.requestPermission().then(permission => {
         if (permission === "granted") {
             document.getElementById('notiBanner').classList.add('hidden');
-            triggerNativeNotification("Notifikasi Aktif!", "Mio 5TL Tracker siap mengingatkanmu di handphone.");
+            triggerNativeNotification("Notifikasi Aktif!", "Sistem siap memberi peringatan perawatan mesin saat aplikasi dibuka.");
         } else {
-            alert("Izin ditolak. Peringatan ganti komponen hanya akan muncul lewat popup dalam web saja.");
+            alert("Izin ditolak. Peringatan hanya akan muncul di dalam aplikasi.");
         }
     });
 }
 
-// 5. Fungsi Mengirim Notifikasi Langsung ke Sistem Android / iOS
 function triggerNativeNotification(title, message) {
-    if (Notification.permission === "granted") {
+    if (Notification.permission === "granted" && navigator.serviceWorker.ready) {
         navigator.serviceWorker.ready.then(registration => {
             registration.showNotification(title, {
                 body: message,
                 icon: 'https://cdn-icons-png.flaticon.com/512/725/725301.png',
                 vibrate: [200, 100, 200],
-                badge: 'https://cdn-icons-png.flaticon.com/512/725/725301.png'
+                badge: 'https://cdn-icons-png.flaticon.com/512/725/725301.png',
+                tag: 'mio-maintenance-alert' // Hindari notif bertumpuk jika dibuka berkali-kali
             });
         });
     }
 }
 
-// 6. Fungsi Memunculkan Popup Modal Fallback di Dalam Layar Web
+// UI Modal Peringatan (Fallback dalam aplikasi)
 function triggerPopupModal(message) {
     document.getElementById('modalMessage').innerText = message;
     document.getElementById('popupModal').classList.remove('hidden');
 }
-
 function closeModal() {
     document.getElementById('popupModal').classList.add('hidden');
 }
 
-// 7. Merender Seluruh Kartu Komponen Ke Layar
+// 5. Animasi Loading Skeleton
+function triggerSkeletonAndRender() {
+    const grid = document.getElementById('componentsGrid');
+    grid.innerHTML = '';
+    
+    // Cetak 4 blok kerangka (skeleton) agar terkesan modern
+    for(let i = 0; i < 4; i++) {
+        grid.innerHTML += `
+            <div class="bg-slate-900 rounded-2xl border border-slate-800 p-5 h-[230px] flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-start mb-3">
+                        <div class="w-32 h-6 skeleton-box"></div>
+                        <div class="w-24 h-5 skeleton-box"></div>
+                    </div>
+                    <div class="w-full h-1.5 skeleton-box mb-4"></div>
+                    <div class="grid grid-cols-2 gap-3 mb-2">
+                        <div class="h-14 skeleton-box"></div>
+                        <div class="h-14 skeleton-box"></div>
+                    </div>
+                    <div class="w-full h-3 skeleton-box mt-3 w-3/4"></div>
+                </div>
+                <div class="w-full h-10 skeleton-box mt-4"></div>
+            </div>
+        `;
+    }
+
+    // Tunggu 800 milidetik, lalu render kalkulasi data sebenarnya
+    setTimeout(() => {
+        renderCards(currentSavedOdo);
+    }, 800);
+}
+
+// 6. Logika Utama Kalkulasi Jarak (KM) dan Waktu (Bulan/Hari)
 function renderCards(currentOdo) {
     const grid = document.getElementById('componentsGrid');
     grid.innerHTML = '';
     let urgentParts = [];
+    const now = Date.now();
+    const msInDay = 1000 * 60 * 60 * 24;
 
     spareparts.forEach(part => {
+        // --- KALKULASI JARAK (KM) ---
         const kmUsed = currentOdo - part.lastChange;
         const kmLeft = part.interval - kmUsed;
-        
-        let statusColor = "bg-green-500/10 text-green-400 border-green-500/30";
-        let statusText = "Kondisi Aman";
-        let cardBorder = "border-slate-700";
+        const kmPercentage = Math.min((kmUsed / part.interval) * 100, 100);
 
-        if (kmLeft <= 0) {
-            statusColor = "bg-red-500/20 text-red-400 border-red-500/40";
-            statusText = "WAKTU GANTI!";
-            cardBorder = "border-red-500";
-            urgentParts.push(part.name);
-        } else if (kmLeft <= 500) {
-            statusColor = "bg-amber-500/20 text-amber-400 border-amber-500/40";
-            statusText = "Siap-siap";
-            cardBorder = "border-amber-500";
+        // --- KALKULASI WAKTU (HARI/BULAN) ---
+        const targetDate = new Date(part.lastTimestamp);
+        targetDate.setMonth(targetDate.getMonth() + part.monthInterval);
+        const daysLeft = Math.ceil((targetDate.getTime() - now) / msInDay);
+        const nextChangeStr = targetDate.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+
+        // --- PENENTUAN STATUS ---
+        let isUrgent = false;
+        let isWarning = false;
+        let statusReason = "";
+
+        // JIKA Habis KM ATAU Habis Hari
+        if (kmLeft <= 0 || daysLeft <= 0) {
+            isUrgent = true;
+            statusReason = (kmLeft <= 0) ? "Batas KM Habis!" : "Waktu Expired!";
+            urgentParts.push(`${part.name} (${statusReason})`);
+        } 
+        // JIKA Sisa KM < 500 ATAU Sisa Hari <= 3 Hari
+        else if (kmLeft <= 500 || daysLeft <= 3) {
+            isWarning = true;
+            statusReason = (daysLeft <= 3) ? `H-${daysLeft} Ganti` : "Siap-siap (KM)";
         }
 
-        // Antisipasi jika data lama belum ada properti lastDate
-        const displayedDate = part.lastDate && part.lastDate !== "-" ? part.lastDate : "Belum di-reset";
+        // Tampilan Visual
+        let statusBadge = "bg-emerald-500/20 text-emerald-400 border-emerald-500/30";
+        let statusText = "Kondisi Aman";
+        let cardBorder = "border-slate-800";
+        let progressColor = "bg-emerald-500";
+
+        if (isUrgent) {
+            statusBadge = "bg-red-500/20 text-red-400 border-red-500/40 animate-pulse";
+            statusText = "WAKTU GANTI";
+            cardBorder = "border-red-500/50 shadow-red-500/10 shadow-lg";
+            progressColor = "bg-red-500";
+        } else if (isWarning) {
+            statusBadge = "bg-amber-500/20 text-amber-400 border-amber-500/40";
+            statusText = statusReason;
+            cardBorder = "border-amber-500/50";
+            progressColor = "bg-amber-500";
+        }
+
+        const displayedDate = part.lastDate && part.lastDate !== "-" ? part.lastDate : "Belum Reset";
 
         const card = `
-            <div class="bg-slate-800 p-5 rounded-xl border ${cardBorder} shadow-md transition transform hover:-translate-y-1">
-                <div class="flex justify-between items-start mb-2">
-                    <h3 class="text-lg font-bold text-white">${part.name}</h3>
-                    <span class="text-xs px-2.5 py-1 rounded-md font-semibold border ${statusColor}">${statusText}</span>
+            <div class="bg-slate-900 rounded-2xl border ${cardBorder} p-5 hover:bg-slate-800/80 transition-all duration-300 flex flex-col justify-between fade-in-content">
+                <div>
+                    <div class="flex justify-between items-start mb-3">
+                        <div>
+                            <h3 class="text-lg font-bold text-white tracking-wide">${part.name}</h3>
+                            <p class="text-xs text-slate-400 mt-0.5">${part.desc}</p>
+                        </div>
+                        <span class="text-[10px] px-2.5 py-1 rounded-md font-bold uppercase tracking-wider border ${statusBadge}">${statusText}</span>
+                    </div>
+                    
+                    <div class="w-full bg-slate-800 rounded-full h-1.5 mb-4 border border-slate-700/50 overflow-hidden">
+                        <div class="${progressColor} h-1.5 rounded-full" style="width: ${kmPercentage}%"></div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 text-sm mb-2">
+                        <div class="bg-slate-950/50 p-2.5 rounded-lg border border-slate-800 flex flex-col justify-center">
+                            <span class="text-[10px] text-slate-500 uppercase font-semibold mb-1">Sisa Jarak</span>
+                            <span class="font-mono text-[13px] font-medium ${kmLeft <= 0 ? 'text-red-400' : 'text-blue-400'}">${kmLeft > 0 ? formatKM.format(kmLeft) + ' KM' : '0 KM'}</span>
+                        </div>
+                        <div class="bg-slate-950/50 p-2.5 rounded-lg border border-slate-800 flex flex-col justify-center">
+                            <span class="text-[10px] text-slate-500 uppercase font-semibold mb-1">Sisa Waktu</span>
+                            <span class="font-mono text-[13px] font-medium ${daysLeft <= 3 ? 'text-red-400' : 'text-blue-400'}">${daysLeft > 0 ? daysLeft + ' Hari' : 'Lewat Batas'}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="text-[11px] text-slate-500 grid grid-cols-2 mt-3 px-1">
+                        <span>Terakhir: <strong class="text-slate-400 font-normal">${displayedDate}</strong></span>
+                        <span class="text-right">Batas: <strong class="text-slate-400 font-normal">${nextChangeStr}</strong></span>
+                    </div>
                 </div>
-                <p class="text-xs text-slate-400 mb-4 italic">${part.desc}</p>
-                <div class="text-sm space-y-1 text-slate-300">
-                    <div class="flex justify-between">
-                        <span>Terakhir Ganti:</span>
-                        <span class="font-mono">${part.lastChange.toLocaleString('id-ID')} KM</span>
-                    </div>
-                    <div class="flex justify-between">
-                        <span>Sudah Berjalan:</span>
-                        <span class="font-mono ${kmUsed > part.interval ? 'text-red-400 font-bold' : ''}">${kmUsed > 0 ? kmUsed.toLocaleString('id-ID') : 0} KM</span>
-                    </div>
-                    <div class="flex justify-between pt-2 border-t border-slate-700 mt-2">
-                        <span class="font-semibold text-slate-400">Sisa Umur (KM):</span>
-                        <span class="font-bold font-mono ${kmLeft <= 0 ? 'text-red-400 animate-pulse' : 'text-blue-400'}">${kmLeft > 0 ? kmLeft.toLocaleString('id-ID') + ' KM' : 'SEGERA GANTI!'}</span>
-                    </div>
-                    <!-- TAMPILAN TANGGAL GANTI -->
-                    <div class="flex justify-between pt-2 border-t border-slate-700 mt-1">
-                        <span class="font-semibold text-slate-400">Tgl Ganti Sebelumnya:</span>
-                        <span class="font-bold font-mono text-xs text-amber-400 flex items-center">${displayedDate}</span>
-                    </div>
-                </div>
-                <div class="mt-4 pt-3 border-t border-slate-700 flex justify-end">
-                    <button onclick="resetComponent(${part.id}, ${currentOdo})" class="text-xs bg-slate-700 hover:bg-blue-600 text-white font-medium px-3 py-1.5 rounded transition">
-                        🔄 Set Ganti Baru (Reset)
+
+                <div class="mt-4 pt-3 border-t border-slate-800">
+                    <button onclick="resetComponent(${part.id}, ${currentOdo})" class="w-full text-sm bg-slate-800 hover:bg-blue-600 border border-slate-700 hover:border-blue-500 text-slate-300 hover:text-white font-semibold py-2.5 rounded-xl transition-all flex items-center justify-center gap-2 shadow-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                        Tandai Sudah Diganti
                     </button>
                 </div>
             </div>
@@ -134,75 +224,66 @@ function renderCards(currentOdo) {
         grid.innerHTML += card;
     });
 
-    // Kirim notifikasi ganda (Sistem HP + Popup Layar) jika ada komponen yang aus
+    // Jalankan Push Notification jika ada bagian yang butuh diservis (Memicu saat app dibuka/sinkron)
     if (urgentParts.length > 0) {
-        const msgText = `Komponen berikut melewati batas aman: ${urgentParts.join(', ')}. Segera lakukan penggantian demi performa Mio 5TL Anda!`;
-        triggerNativeNotification("⚠️ Mio 5TL Butuh Servis!", msgText);
+        const msgText = `Suku cadang berikut butuh tindakan: ${urgentParts.join(', ')}.`;
+        triggerNativeNotification("⚠️ Jadwal Servis Mio Tiba", msgText);
         triggerPopupModal(msgText);
     }
 }
 
-// 8. Fungsi Update kilometer Odometer
+// 7. Update Odometer Master
 function updateStatus() {
     const odoInput = document.getElementById('currentOdo').value;
     if(!odoInput || odoInput < 0) {
-        alert("Masukkan angka kilometer yang valid!");
+        alert("Input tidak valid. Harap masukkan angka kilometer (KM) yang benar.");
         return;
     }
     currentSavedOdo = parseInt(odoInput);
     localStorage.setItem('mio_odo', currentSavedOdo);
-    renderCards(currentSavedOdo);
+    updateHeaderOdo(currentSavedOdo);
+    triggerSkeletonAndRender(); // Mainkan loading saat sinkronisasi
 }
 
-// 9. Fungsi Reset Komponen ke KM Saat Ini & MENCATAT TANGGAL HARI INI
+// 8. Reset Spesifik per Komponen
 function resetComponent(id, currentOdo) {
-    if(confirm("Apakah Anda benar-benar sudah mengganti komponen ini dengan yang baru?")) {
+    if(confirm("Apakah Anda yakin telah mengganti suku cadang ini HARI INI? Jarak dan Waktu akan di-reset dari 0.")) {
         
-        // Buat format tanggal hari ini (Contoh: 05 Juli 2026)
+        const timestampNow = Date.now();
         const dateNow = new Date();
-        const options = { day: 'numeric', month: 'long', year: 'numeric' };
-        const formattedDate = dateNow.toLocaleDateString('id-ID', options);
+        const formattedDate = dateNow.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
 
         spareparts = spareparts.map(part => {
             if(part.id === id) {
-                part.lastChange = currentOdo;
-                part.lastDate = formattedDate; // Menyimpan tanggal saat ini ke data lokal
+                part.lastChange = currentOdo;    // Reset KM Dasar
+                part.lastDate = formattedDate;   // Teks Visual Tanggal
+                part.lastTimestamp = timestampNow; // Data Waktu Asli Mesin
             }
             return part;
         });
         
         localStorage.setItem('mio_parts', JSON.stringify(spareparts));
-        renderCards(currentOdo);
-        triggerNativeNotification("✅ Data Diperbarui", "Komponen di-reset ke KM dan Tanggal baru.");
+        renderCards(currentOdo); // Langsung render agar instan tanpa skeleton
     }
 }
 
-/* ==========================================
-   LOGIKA POPUP AJAKAN INSTALASI PWA OTOMATIS
-   ========================================== */
+// ==========================================
+// PWA INSTALLATION PROMPT LOGIC
+// ==========================================
 let deferredPrompt;
-
-// Tangkap sinyal sistem browser yang menyatakan web ini layak di-install
 window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredPrompt = e;
-    
-    // Tampilkan banner buatan kita jika user belum menutupnya di sesi ini
     if (!sessionStorage.getItem('install_dismissed')) {
         const installBanner = document.getElementById('installBanner');
-        if (installBanner) {
-            installBanner.classList.remove('hidden');
-        }
+        if (installBanner) installBanner.classList.remove('hidden');
     }
 });
 
 function installPWA() {
     if (deferredPrompt) {
         deferredPrompt.prompt();
-        deferredPrompt.userChoice.then((choiceResult) => {
-            if (choiceResult.outcome === 'accepted') {
-                console.log('User menginstal aplikasi.');
-            }
+        deferredPrompt.userChoice.then(() => {
             deferredPrompt = null;
             hideInstallBanner();
         });
@@ -216,12 +297,10 @@ function dismissInstall() {
 
 function hideInstallBanner() {
     const installBanner = document.getElementById('installBanner');
-    if (installBanner) {
-        installBanner.classList.add('hidden');
-    }
+    if (installBanner) installBanner.classList.add('hidden');
 }
 
 window.addEventListener('appinstalled', () => {
     hideInstallBanner();
-    requestNotificationPermission(); // Minta izin notif begitu terpasang
+    requestNotificationPermission();
 });
