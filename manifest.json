@@ -1,11 +1,14 @@
 {
-  "name": "Mio 5TL Maintenance Reminder",
-  "short_name": "Mio5TL",
+  "id": "com.mio5tl.tracker",
+  "name": "Mio 5TL Maintenance Dashboard",
+  "short_name": "Mio5TL Track",
+  "description": "Dashboard PWA untuk pelacakan jarak & waktu servis berkala motor Yamaha Mio Sporty 5TL.",
   "start_url": "index.html",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#1d4ed8",
-  "orientation": "portrait-primary",
+  "background_color": "#020617",
+  "theme_color": "#1e3a8a",
+  "orientation": "portrait",
+  "categories": ["utilities", "automotive"],
   "icons": [
     {
       "src": "https://cdn-icons-png.flaticon.com/512/725/725301.png",
