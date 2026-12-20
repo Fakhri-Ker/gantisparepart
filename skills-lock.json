@@ -1,0 +1,19 @@
+{
+  "skills": {
+    "design-taste-frontend": {
+      "commit": "bada7b70eb0c0f0d59ebfeac5c3022d54646b0eb",
+      "computedHash": "885144af31d84c86a175239f5afed5a1873440fb5238efd2c8ea100b48f9d445",
+      "skillPath": "skills/taste-skill/SKILL.md",
+      "source": "Leonxlnx/taste-skill",
+      "sourceType": "github"
+    },
+    "interface-design": {
+      "commit": "2f9be3206855bcb2d1d0af262c8bae25cba6658d",
+      "computedHash": "1491bb966a2c289550e0d6eb25c19b0570ead479240f6b2ba5766d94599ea744",
+      "skillPath": ".claude/skills/interface-design/SKILL.md",
+      "source": "Dammyjay93/interface-design",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

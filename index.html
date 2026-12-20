@@ -1,107 +1,326 @@
 <!DOCTYPE html>
-<html lang="id" class="antialiased">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mio 5TL Maintenance Dashboard</title>
-    <meta name="description" content="Dashboard cerdas pelacak jadwal ganti oli dan sparepart Yamaha Mio Sporty 5TL.">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#f3f5f2">
+    <meta name="description" content="Catat servis, odometer, dan perawatan semua kendaraan bermesin.">
+    <title>AutoCare Tracker</title>
     <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="style.css">
-    <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-slate-950 text-slate-300 font-sans selection:bg-blue-500 selection:text-white">
-
-    <!-- Header Modern Gradient -->
-    <header class="bg-gradient-to-r from-blue-900 via-blue-800 to-indigo-900 border-b border-blue-700/50 shadow-2xl relative overflow-hidden">
-        <div class="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGNpcmNsZSBjeD0iMiIgY3k9IjIiIHI9IjIiIGZpbGw9InJnYmEoMjU1LDI1NSwyNTUsMC4wNSkiLz48L3N2Zz4=')] opacity-30"></div>
-        <div class="container mx-auto px-6 py-8 relative z-10 flex flex-col md:flex-row justify-between items-center gap-4">
-            <div>
-                <h1 class="text-3xl font-extrabold text-white tracking-tight flex items-center gap-3">
-                    <span class="bg-blue-600/30 p-2 rounded-lg border border-blue-400/30">⚙️</span>
-                    MIO 5TL <span class="font-light text-blue-200">TRACKER</span>
-                </h1>
-                <p class="text-sm text-blue-200/80 mt-1 uppercase tracking-widest font-medium">Pengingat Perawatan Jarak & Waktu</p>
-            </div>
-            <div class="text-right hidden md:block">
-                <p class="text-xs text-blue-300">Status Odometer Terakhir</p>
-                <p class="text-2xl font-mono font-bold text-white" id="headerOdoDisplay">0 KM</p>
-            </div>
-        </div>
-    </header>
-
-    <main class="container mx-auto px-4 py-8 max-w-5xl">
-        <!-- Notifikasi Izin PWA -->
-        <div id="notiBanner" class="hidden glass-panel border border-amber-500/30 bg-amber-900/20 text-amber-100 p-4 rounded-xl mb-8 flex flex-col sm:flex-row justify-between items-center gap-4 shadow-lg transition-all">
-            <div class="flex items-center gap-3 text-sm">
-                <span class="text-2xl">🔔</span>
-                <p>Izinkan Notifikasi agar aplikasi dapat memberi peringatan saat Anda membukanya.</p>
-            </div>
-            <button onclick="requestNotificationPermission()" class="whitespace-nowrap bg-amber-600 hover:bg-amber-500 text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition shadow-md hover:shadow-amber-500/20">
-                Izinkan Notifikasi
-            </button>
-        </div>
-
-        <!-- Input Odometer Panel -->
-        <div class="glass-panel p-6 rounded-2xl border border-slate-800 shadow-2xl mb-10 relative overflow-hidden">
-            <div class="absolute top-0 right-0 p-16 bg-blue-500/5 blur-[80px] rounded-full"></div>
-            <h2 class="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-                <svg class="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
-                Perbarui Odometer (KM)
-            </h2>
-            <div class="flex flex-col sm:flex-row gap-3 relative z-10">
-                <div class="relative flex-grow">
-                    <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 font-bold">KM</span>
-                    <input type="number" id="currentOdo" placeholder="Masukkan angka kilometer saat ini..." class="w-full bg-slate-900/80 border border-slate-700 rounded-xl py-3.5 pl-12 pr-4 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition shadow-inner font-mono text-lg">
+<body>
+    <div class="app-shell">
+        <header class="app-bar">
+            <div class="app-bar-top">
+                <a class="app-brand" href="#" aria-label="AutoCare Tracker, beranda" data-tab-link="tracker">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none">
+                        <path d="M12 3.5a3 3 0 0 1 3 3v1.1a6.6 6.6 0 0 1 1.7 1l.9-.5a2.7 2.7 0 1 1 2.7 4.7l-.9.5a6.5 6.5 0 0 1 0 2l.9.5a2.7 2.7 0 1 1-2.7 4.7l-.9-.5a6.6 6.6 0 0 1-1.7 1v1.1a3 3 0 0 1-6 0v-1.1a6.6 6.6 0 0 1-1.7-1l-.9.5a2.7 2.7 0 1 1-2.7-4.7l.9-.5a6.5 6.5 0 0 1 0-2l-.9-.5a2.7 2.7 0 1 1 2.7-4.7l.9.5a6.6 6.6 0 0 1 1.7-1V6.5a3 3 0 0 1 3-3Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                        <circle cx="12" cy="13" r="2.6" stroke="currentColor" stroke-width="1.5"/>
+                    </svg>
+                </span>
+                    <span class="brand-name">AutoCare <span>Tracker</span></span>
+                </a>
+                <div class="odometer-badge" aria-label="Odometer kendaraan terpilih">
+                    <span class="badge-label">ODOMETER</span>
+                    <strong id="headerOdoDisplay">0 KM</strong>
                 </div>
-                <button onclick="updateStatus()" class="bg-blue-600 hover:bg-blue-500 text-white px-8 py-3.5 rounded-xl font-bold shadow-lg shadow-blue-900/50 transition flex items-center justify-center gap-2">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
-                    Cek & Sinkronkan
+            </div>
+            <div class="vehicle-bar">
+                <label class="sr-only" for="vehicleSelect">Pilih kendaraan</label>
+                <select id="vehicleSelect" aria-label="Pilih kendaraan"></select>
+                <button class="icon-button" id="editVehicleButton" type="button" aria-label="Edit kendaraan terpilih" title="Edit kendaraan">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m14 5 5 5M4 20l4.2-.8L19 8.4a2.1 2.1 0 0 0-3-3L5.2 16.2 4 20Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
+                <button class="button button-secondary add-vehicle-button" id="addVehicleButton" type="button">+ Kendaraan</button>
             </div>
-        </div>
+        </header>
 
-        <!-- Header Grid Komponen -->
-        <div class="flex items-center justify-between mb-6">
-            <h2 class="text-2xl font-bold text-white flex items-center gap-2">Status Suku Cadang</h2>
-            <span class="text-xs text-slate-500 bg-slate-800 px-3 py-1.5 rounded-full border border-slate-700">Tersimpan Otomatis</span>
-        </div>
-        
-        <!-- Grid Wadah Skeleton & Kartu Komponen -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-5" id="componentsGrid">
-            <!-- Render via JS -->
-        </div>
-    </main>
+        <main class="main-content">
+            <section id="trackerPanel" class="screen" aria-labelledby="trackerTitle">
+                <div class="odometer-panel">
+                    <div class="panel-heading">
+                        <div>
+                            <h1 id="trackerTitle">Perawatan kendaraan</h1>
+                            <p id="vehicleContext">Perbarui odometer untuk melihat jadwal berikutnya.</p>
+                        </div>
+                        <span class="odometer-symbol" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none">
+                                <path d="M4.6 17a8.4 8.4 0 1 1 14.8 0M12 12l4.2-4.2M7.5 17h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </span>
+                    </div>
 
-    <!-- Modal Peringatan In-App -->
-    <div id="popupModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 hidden z-50 animate-fade-in">
-        <div class="bg-slate-900 border border-red-500/50 rounded-2xl p-8 max-w-md w-full shadow-2xl text-center relative overflow-hidden">
-            <div class="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-red-500 to-orange-500"></div>
-            <div class="w-20 h-20 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-5 border border-red-500/20">
-                <span class="text-4xl">⚠️</span>
-            </div>
-            <h3 class="text-2xl font-bold text-white mb-2">Tindakan Diperlukan!</h3>
-            <p id="modalMessage" class="text-slate-300 text-sm mb-8 leading-relaxed"></p>
-            <button onclick="closeModal()" class="w-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-semibold py-3 px-4 rounded-xl transition">
-                Tutup Peringatan
-            </button>
-        </div>
+                    <div class="odometer-readout">
+                        <span class="cluster-label">ODOMETER SAAT INI</span>
+                        <div class="cluster-value">
+                            <div id="heroOdoDisplay" class="odo-counter" aria-hidden="true"></div>
+                            <span class="cluster-unit">KM</span>
+                        </div>
+                        <span id="heroOdoAnnounce" class="sr-only" aria-live="polite" aria-atomic="true"></span>
+                    </div>
+
+                    <form id="odometerForm" class="odometer-form">
+                        <label class="sr-only" for="currentOdo">Odometer saat ini dalam kilometer</label>
+                        <div class="input-wrap">
+                            <input type="number" id="currentOdo" min="0" step="1" inputmode="numeric" placeholder="Masukkan jarak" required>
+                            <span>KM</span>
+                        </div>
+                        <button class="button button-primary sync-button" type="submit">
+                            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <path d="M20 7v5h-5M4 17v-5h5m10-1a7 7 0 0 0-12-4L4 9m16 6-3 2a7 7 0 0 1-12-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            Perbarui
+                        </button>
+                    </form>
+
+                    <div class="quick-actions" aria-label="Tambah jarak odometer">
+                        <span>Tambah cepat</span>
+                        <button class="quick-button" type="button" data-odo-increment="10">+10 KM</button>
+                        <button class="quick-button" type="button" data-odo-increment="50">+50 KM</button>
+                    </div>
+                </div>
+
+                <div class="section-heading">
+                    <div>
+                        <h2>Komponen perawatan</h2>
+                        <p id="partsSummary">Interval servis dan catatan perawatan</p>
+                    </div>
+                    <span class="save-indicator">
+                        <span class="save-dot" aria-hidden="true"></span>
+                        <span id="saveStatus">Tersimpan</span>
+                    </span>
+                </div>
+
+                <div class="components-grid" id="componentsGrid" aria-live="polite"></div>
+                <button class="button button-secondary add-part-button" id="addPartButton" type="button">
+                    <span aria-hidden="true">+</span> Tambah Suku Cadang Custom
+                </button>
+            </section>
+
+            <section id="historyPanel" class="screen" aria-labelledby="historyTitle" hidden>
+                <div class="page-heading">
+                    <h1 id="historyTitle">Riwayat servis</h1>
+                    <p>Servis tercatat dari semua kendaraan.</p>
+                </div>
+                <div class="history-list" id="historyList" aria-live="polite"></div>
+            </section>
+
+            <section id="settingsPanel" class="screen" aria-labelledby="settingsTitle" hidden>
+                <div class="page-heading">
+                    <h1 id="settingsTitle">Pengaturan</h1>
+                    <p>Kelola akun, pengingat, dan data kendaraan.</p>
+                </div>
+
+                <section class="settings-group account-settings" aria-labelledby="accountSettingsTitle">
+                    <div class="settings-heading">
+                        <div>
+                            <h2 id="accountSettingsTitle">Akun &amp; sinkronisasi</h2>
+                            <p id="accountDescription">Data tetap tersimpan di perangkat saat offline.</p>
+                        </div>
+                        <button class="text-button" id="syncHelpButton" type="button">Panduan</button>
+                    </div>
+                    <div class="account-row">
+                        <div class="account-identity">
+                            <strong id="accountName">Belum masuk</strong>
+                            <span id="accountSessionHint">Data hanya tersimpan di perangkat ini.</span>
+                        </div>
+                        <div class="account-actions">
+                            <button class="button button-primary" id="accountLoginButton" type="button">Masuk / Daftar</button>
+                            <button class="button button-secondary" id="syncNowButton" type="button" hidden>Sinkronkan</button>
+                            <button class="button button-secondary" id="logoutAccountButton" type="button" hidden>Keluar Akun</button>
+                        </div>
+                    </div>
+                    <p class="sync-status" id="syncStatus" role="status" aria-live="polite">Masuk untuk mengaktifkan sinkronisasi akun.</p>
+                </section>
+
+                <section class="settings-group" aria-labelledby="notificationTitle">
+                    <div class="settings-row settings-row-wrap">
+                        <span class="settings-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none">
+                                <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </span>
+                        <div class="settings-copy">
+                            <h2 id="notificationTitle">Notifikasi perawatan</h2>
+                            <p id="notificationStatus">Siapkan notifikasi pengingat servis.</p>
+                        </div>
+                        <button class="button button-secondary" id="notificationButton" type="button">Aktifkan</button>
+                        <button class="button button-primary" id="testNotificationButton" type="button">Tes Push Notifikasi</button>
+                    </div>
+                </section>
+
+                <section class="settings-group settings-danger" aria-labelledby="dataTitle">
+                    <div class="settings-row settings-row-stacked">
+                        <div class="settings-icon danger-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none">
+                                <path d="M4 7h16M10 11v6m4-6v6M5 7l1 13h12l1-13M9 7V4h6v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </div>
+                        <div class="settings-copy">
+                            <h2 id="dataTitle">Reset data perawatan</h2>
+                            <p>Kosongkan riwayat, reset odometer ke 0 KM, dan pertahankan daftar kendaraan serta interval.</p>
+                        </div>
+                        <button class="button button-danger" id="resetDataButton" type="button">Reset data</button>
+                    </div>
+                </section>
+                <p class="settings-footnote">Gunakan akun Anda untuk menyinkronkan data antarperangkat. Sesi pada perangkat ini disimpan agar tetap dapat dibuka saat offline.</p>
+            </section>
+        </main>
     </div>
 
-    <!-- Banner Instalasi PWA -->
-    <div id="installBanner" class="fixed bottom-6 left-1/2 -translate-x-1/2 w-[90%] max-w-sm glass-panel border border-blue-500/50 bg-slate-900/90 backdrop-blur-md text-white p-5 rounded-2xl shadow-2xl flex flex-col gap-4 hidden z-50 animate-slide-up">
-        <div class="flex items-start gap-4">
-            <div class="bg-blue-600 p-3 rounded-xl shadow-inner">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-            </div>
-            <div>
-                <h4 class="font-bold text-md">Install Aplikasi</h4>
-                <p class="text-xs text-slate-300 mt-1 leading-relaxed">Pasang di layar utama untuk akses instan tanpa browser.</p>
-            </div>
+    <nav class="bottom-nav" aria-label="Navigasi utama">
+        <button class="nav-item is-active" type="button" data-tab="tracker" aria-controls="trackerPanel" aria-current="page">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M4 17a8 8 0 1 1 16 0M12 13l4-4M7.5 17h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>Tracker</span>
+        </button>
+        <button class="nav-item" type="button" data-tab="history" aria-controls="historyPanel">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M4 12a8 8 0 1 0 2.3-5.7L4 8.5M4 4v4.5h4.5M12 7v5l3 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>Riwayat</span>
+        </button>
+        <button class="nav-item" type="button" data-tab="settings" aria-controls="settingsPanel">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z" stroke="currentColor" stroke-width="1.8"/>
+                <path d="m19.4 15 .1.1a1.8 1.8 0 0 1-2.5 2.5l-.1-.1a1.8 1.8 0 0 0-3 .9v.2a1.8 1.8 0 0 1-3.6 0v-.2a1.8 1.8 0 0 0-3-.9l-.1.1a1.8 1.8 0 0 1-2.5-2.5l.1-.1a1.8 1.8 0 0 0-.9-3h-.2a1.8 1.8 0 0 1 0-3.6h.2a1.8 1.8 0 0 0 .9-3l-.1-.1a1.8 1.8 0 0 1 2.5-2.5l.1.1a1.8 1.8 0 0 0 3-.9v-.2a1.8 1.8 0 0 1 3.6 0v.2a1.8 1.8 0 0 0 3 .9l.1-.1a1.8 1.8 0 0 1 2.5 2.5l-.1.1a1.8 1.8 0 0 0 .9 3h.2a1.8 1.8 0 0 1 0 3.6h-.2a1.8 1.8 0 0 0-.9 3Z" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>Pengaturan</span>
+        </button>
+    </nav>
+
+    <dialog id="popupModal" class="notice-dialog" aria-labelledby="modalTitle">
+        <div class="dialog-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+                <path d="M12 3 2.8 20h18.4L12 3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M12 9v5m0 3h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
         </div>
-        <div class="flex gap-3">
-            <button onclick="dismissInstall()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-semibold py-2.5 rounded-xl transition border border-slate-700">Nanti</button>
-            <button onclick="installPWA()" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold py-2.5 rounded-xl transition shadow-lg shadow-blue-500/30">Install</button>
+        <h2 id="modalTitle">Jadwal servis perlu dicek</h2>
+        <p id="modalMessage"></p>
+        <button class="button button-primary dialog-button" type="button" onclick="closeModal()">Mengerti</button>
+    </dialog>
+
+    <dialog id="vehicleDialog" class="form-dialog" aria-labelledby="vehicleDialogTitle">
+        <form id="vehicleForm">
+            <h2 id="vehicleDialogTitle">Tambah kendaraan</h2>
+            <input id="vehicleId" type="hidden">
+            <label for="vehicleName">Nama kendaraan</label>
+            <input id="vehicleName" type="text" maxlength="60" placeholder="Contoh: Motor harian" required>
+            <label for="vehicleType">Jenis kendaraan</label>
+            <select id="vehicleType" required>
+                <option value="motor-matic">Motor Matic</option>
+                <option value="motor-manual">Motor Manual</option>
+                <option value="mobil">Mobil</option>
+                <option value="lainnya">Lainnya / Mesin</option>
+            </select>
+            <label for="vehicleOdo">Odometer saat ini (KM)</label>
+            <input id="vehicleOdo" type="number" min="0" step="1" inputmode="numeric" value="0" required>
+            <div class="dialog-actions">
+                <button class="button button-danger dialog-delete" id="deleteVehicleButton" type="button" hidden>Hapus</button>
+                <span class="dialog-spacer"></span>
+                <button class="button button-secondary" type="button" data-close-dialog="vehicleDialog">Batal</button>
+                <button class="button button-primary" type="submit">Simpan</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="partDialog" class="form-dialog" aria-labelledby="partDialogTitle">
+        <form id="partForm">
+            <h2 id="partDialogTitle">Tambah komponen</h2>
+            <input id="partId" type="hidden">
+            <label for="partName">Nama komponen</label>
+            <input id="partName" type="text" maxlength="60" placeholder="Contoh: Filter oli" required>
+            <label for="partDescription">Catatan (opsional)</label>
+            <input id="partDescription" type="text" maxlength="100" placeholder="Tipe atau detail komponen">
+            <div class="form-columns">
+                <div>
+                    <label for="partIntervalKm">Interval jarak (KM)</label>
+                    <input id="partIntervalKm" type="number" min="1" step="1" inputmode="numeric" placeholder="Belum diatur">
+                </div>
+                <div>
+                    <label for="partIntervalMonths">Interval waktu (bulan)</label>
+                    <input id="partIntervalMonths" type="number" min="1" max="120" step="1" inputmode="numeric" placeholder="Belum diatur">
+                </div>
+            </div>
+            <p class="field-help">Masukkan interval dari buku panduan atau mekanik. Setidaknya satu interval diperlukan.</p>
+            <div class="form-columns">
+                <div>
+                    <label for="partLastServiceKm">KM servis terakhir (opsional)</label>
+                    <input id="partLastServiceKm" type="number" min="0" step="1" inputmode="numeric" placeholder="Belum dicatat">
+                </div>
+                <div>
+                    <label for="partLastServiceDate">Tanggal servis terakhir</label>
+                    <input id="partLastServiceDate" type="date">
+                </div>
+            </div>
+            <div class="dialog-actions">
+                <span class="dialog-spacer"></span>
+                <button class="button button-secondary" type="button" data-close-dialog="partDialog">Batal</button>
+                <button class="button button-primary" type="submit">Simpan</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="syncHelpDialog" class="notice-dialog help-dialog" aria-labelledby="syncHelpTitle">
+        <h2 id="syncHelpTitle">Akun &amp; data Anda</h2>
+        <ol>
+            <li>Daftar atau masuk dengan username dan kata sandi. Tidak diperlukan email atau OAuth.</li>
+            <li>Data perawatan disimpan di perangkat terlebih dahulu, lalu disinkronkan saat koneksi tersedia.</li>
+            <li>Sesi tersimpan di perangkat ini agar Anda tetap masuk saat aplikasi dibuka offline.</li>
+        </ol>
+        <p>Kata sandi diproses dengan PBKDF2-SHA-256 sebelum dikirim melalui koneksi HTTPS. Gunakan kata sandi unik dan perangkat pribadi.</p>
+        <button class="button button-primary dialog-button" type="button" data-close-dialog="syncHelpDialog">Mengerti</button>
+    </dialog>
+
+    <dialog id="accountDialog" class="form-dialog account-dialog" aria-labelledby="accountDialogTitle">
+        <form id="accountForm">
+            <h2 id="accountDialogTitle">Masuk ke akun</h2>
+            <div class="account-mode" role="group" aria-label="Pilih tindakan akun">
+                <button class="account-mode-button is-active" type="button" data-account-mode="login" aria-pressed="true">Masuk</button>
+                <button class="account-mode-button" type="button" data-account-mode="register" aria-pressed="false">Daftar baru</button>
+            </div>
+            <p class="account-dialog-hint" id="accountDialogHint">Masuk untuk mengambil data akun dan melanjutkan sinkronisasi.</p>
+            <label for="accountUsername">Username</label>
+            <input id="accountUsername" name="username" type="text" autocomplete="username" minlength="3" maxlength="32" autocapitalize="none" spellcheck="false" placeholder="3–32 huruf, angka, titik, atau -" required>
+            <label for="accountPassword">Kata sandi</label>
+            <div class="password-input-wrap">
+                <input id="accountPassword" name="password" type="password" autocomplete="current-password" minlength="6" maxlength="128" required>
+                <button class="password-toggle" type="button" data-password-toggle="accountPassword" aria-label="Lihat kata sandi" aria-pressed="false">
+                    <svg data-password-icon="show" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.6" stroke="currentColor" stroke-width="1.7"/></svg>
+                    <svg data-password-icon="hide" viewBox="0 0 24 24" fill="none" aria-hidden="true" hidden><path d="m3 3 18 18M10.6 6.2A9.9 9.9 0 0 1 12 6c6.1 0 9.5 6 9.5 6a16.4 16.4 0 0 1-3 3.5M6.2 6.3C3.8 8 2.5 12 2.5 12s3.4 6 9.5 6c1 0 1.9-.2 2.7-.5M9.9 9.9a3 3 0 0 0 4.2 4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+            </div>
+            <div id="accountConfirmField" hidden>
+                <label for="accountPasswordConfirm">Ulangi kata sandi</label>
+                <div class="password-input-wrap">
+                    <input id="accountPasswordConfirm" name="passwordConfirm" type="password" autocomplete="new-password" minlength="6" maxlength="128">
+                    <button class="password-toggle" type="button" data-password-toggle="accountPasswordConfirm" aria-label="Lihat konfirmasi kata sandi" aria-pressed="false">
+                        <svg data-password-icon="show" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.6" stroke="currentColor" stroke-width="1.7"/></svg>
+                        <svg data-password-icon="hide" viewBox="0 0 24 24" fill="none" aria-hidden="true" hidden><path d="m3 3 18 18M10.6 6.2A9.9 9.9 0 0 1 12 6c6.1 0 9.5 6 9.5 6a16.4 16.4 0 0 1-3 3.5M6.2 6.3C3.8 8 2.5 12 2.5 12s3.4 6 9.5 6c1 0 1.9-.2 2.7-.5M9.9 9.9a3 3 0 0 0 4.2 4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </button>
+                </div>
+            </div>
+            <p class="account-form-status" id="accountFormStatus" role="status" aria-live="polite"></p>
+            <div class="dialog-actions">
+                <span class="dialog-spacer"></span>
+                <button class="button button-secondary" id="accountCancelButton" type="button" data-close-dialog="accountDialog">Batal</button>
+                <button class="button button-primary" id="accountSubmitButton" type="submit">Masuk</button>
+            </div>
+        </form>
+    </dialog>
+
+    <div id="installBanner" class="install-banner" hidden>
+        <div class="install-copy">
+            <strong>Pasang AutoCare Tracker</strong>
+            <span>Akses catatan servis langsung dari layar utama.</span>
         </div>
+        <button class="button button-primary" type="button" onclick="installPWA()">Pasang</button>
+        <button class="install-dismiss" type="button" aria-label="Nanti saja" onclick="dismissInstall()">×</button>
     </div>
 
     <script src="app.js"></script>

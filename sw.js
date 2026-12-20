@@ -1,5 +1,4 @@
-// Nama Cache versi 5 (WAJIB dinaikkan agar update terkirim ke HP)
-const CACHE_NAME = 'mio5tl-cache-v5'; 
+const CACHE_NAME = 'autocare-cache-v11';
 
 // Penulisan ./ penting untuk deploy di GitHub Pages
 const assets = [
@@ -7,7 +6,9 @@ const assets = [
   './index.html',
   './style.css',
   './app.js',
-  './manifest.json'
+  './google-apps-script.js',
+  './manifest.json',
+  './icon.svg'
 ];
 
 // 1. Install & Caching Awal
@@ -54,7 +55,7 @@ self.addEventListener('notificationclick', event => {
       // Fokuskan aplikasi jika sedang terbuka di latar belakang
       for (let i = 0; i < windowClients.length; i++) {
         let client = windowClients[i];
-        if (client.url.includes('/gantisparepart/') && 'focus' in client) {
+        if (client.url.startsWith(self.registration.scope) && 'focus' in client) {
           return client.focus();
         }
       }
