@@ -1,4 +1,4 @@
-const CACHE_NAME = 'autocare-cache-v11';
+const CACHE_NAME = 'autocare-cache-v14';
 
 // Penulisan ./ penting untuk deploy di GitHub Pages
 const assets = [

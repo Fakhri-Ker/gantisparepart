@@ -1224,7 +1224,7 @@ async function submitAccountForm(event) {
             const passwordHash = await derivePasswordVerifier(password, challenge.salt);
             result = await accountApi({ action: 'login', username, passwordHash });
         }
-        await establishAccountSession(username, result.token, result.expiresAt, isRegister);
+        await establishAccountSession(username, result.token, result.expiresAt);
     } catch (error) {
         console.error('Proses akun gagal.', error);
         status.textContent = error.message || 'Proses akun gagal. Periksa koneksi lalu coba lagi.';
@@ -1237,7 +1237,7 @@ async function submitAccountForm(event) {
     }
 }
 
-async function establishAccountSession(username, token, expiresAt, isNewAccount) {
+async function establishAccountSession(username, token, expiresAt) {
     if (typeof token !== 'string' || token.length < 20) throw new Error('Server tidak mengembalikan sesi akun yang valid.');
     const nextSession = { username, token, expiresAt: Number(expiresAt) || 0 };
     const accountDataKey = getDataStorageKey(nextSession);
@@ -1251,7 +1251,7 @@ async function establishAccountSession(username, token, expiresAt, isNewAccount)
         localStorage.setItem(ACCOUNT_SESSION_KEY, JSON.stringify(nextSession));
         if (hasAccountData) {
             appData = loadAppData(accountDataKey);
-        } else if (!isNewAccount) {
+        } else {
             appData = createEmptyAppData();
         }
         if (!persistData(false)) throw new Error('Data akun gagal disimpan di perangkat.');
