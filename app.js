@@ -1147,8 +1147,7 @@ function resetPasswordVisibility() {
         button.setAttribute('aria-label', input.id === 'accountPassword'
             ? 'Lihat kata sandi'
             : 'Lihat konfirmasi kata sandi');
-        button.querySelector('[data-password-icon="show"]').hidden = false;
-        button.querySelector('[data-password-icon="hide"]').hidden = true;
+        button.classList.remove('is-visible');
     });
 }
 
@@ -1161,8 +1160,7 @@ function togglePasswordVisibility(button) {
     button.setAttribute('aria-label', isVisible
         ? (input.id === 'accountPassword' ? 'Sembunyikan kata sandi' : 'Sembunyikan konfirmasi kata sandi')
         : (input.id === 'accountPassword' ? 'Lihat kata sandi' : 'Lihat konfirmasi kata sandi'));
-    button.querySelector('[data-password-icon="show"]').hidden = isVisible;
-    button.querySelector('[data-password-icon="hide"]').hidden = !isVisible;
+    button.classList.toggle('is-visible', isVisible);
 }
 
 function openAccountDialog(mode) {
